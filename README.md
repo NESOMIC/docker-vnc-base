@@ -31,6 +31,12 @@ Available environment variables:
 | VNC_ALLOW_CLIENT_TO_OVERRIDE_VNC_SETTINGS | Enable/disable the client to override the VNC settings, it does not have effect on the web UI | false       |
 
 
+## License
+
+BSD 3-Clause License, the same as the rest of the NEXTGENDEM / NESOMIC platform. See `LICENSE`.
+Based on [OpenDx28/docker-vnc-base](https://github.com/OpenDx28/docker-vnc-base). Bundled and adapted
+third-party code keeps its own license, listed below.
+
 ## Third-party copyright notices
 
 License for files `.devcontainer/library-scripts/common-debian.sh` and `.devcontainer/library-scripts/docker-debian.sh`
