@@ -73,4 +73,15 @@ Files under the `src` directory are based on [Kasm Core Ubuntu Image](https://gi
 
     THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+## Nesomic
+
+Branch `nesomic` (fork in the NESOMIC organization) is the base of the Nesomic session images
+`t4-novnc` and `slicer-novnc`. The KasmVNC web client is built in a separate Node stage
+(`novnc_build`). Where `npm i` hangs under `docker build`, build that stage with `docker run` and
+hand it over as a named context:
+
+```bash
+./build-novnc-client.sh /tmp/novnc-client
+cd src && docker build --build-context novnc_build=/tmp/novnc-client -t vnc-base .
+```
 

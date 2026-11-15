@@ -1,5 +1,21 @@
 #### Build Stage ####
 ARG BASE_IMAGE="ubuntu:20.04"
+#### KasmVNC web client (noVNC fork) with this repository's UI changes ####
+# Built in a Node image of its own, so Node and ~1200 npm packages stay out of the desktop image.
+# On some build hosts `npm i` hangs for good under `docker build` (no CPU, no output), here and in
+# the old in-Ubuntu step alike, while the same install works under `docker run`. There, build the
+# client with ../build-novnc-client.sh and pass the result as this stage:
+#   docker build --build-context novnc_build=<dir> -t vnc-base .
+FROM node:20-bullseye AS novnc_build
+RUN git clone --depth 1 --branch v1.3.0 https://github.com/kasmtech/noVNC.git /noVNC
+WORKDIR /noVNC
+COPY ./common/install/kasm_vnc/www/app/ui.js app/ui.js
+COPY ./common/install/kasm_vnc/www/package.json package.json
+COPY ./common/install/kasm_vnc/www/vnc.html vnc.html
+RUN rm -rf package-lock.json \
+    && npm i --fetch-timeout=60000 --fetch-retries=5 --no-audit --no-fund \
+    && npm run build
+
 FROM $BASE_IMAGE AS base_layer
 
 ### Environment config
@@ -145,24 +161,10 @@ RUN touch $STARTUPDIR/wm.log \
 COPY ./ubuntu/install/cleanup $INST_SCRIPTS/cleanup/
 RUN bash $INST_SCRIPTS/cleanup/cleanup.sh && rm -rf $INST_SCRIPTS/cleanup/
 
-### Apply KasmVNC web UI fix
-WORKDIR $HOME
-RUN git clone --depth 1 --branch v1.3.0 https://github.com/kasmtech/noVNC.git
-
-WORKDIR $HOME/noVNC
-COPY ./common/install/kasm_vnc/www/app/ui.js $HOME/noVNC/app/ui.js
-COPY ./common/install/kasm_vnc/www/package.json $HOME/noVNC/package.json
-COPY ./common/install/kasm_vnc/www/vnc.html $HOME/noVNC/vnc.html
-RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - && apt-get install -y nodejs
-RUN rm -rf package-lock.json \
-    && npm i \
-    && npm run build \
-    && rm -rf /usr/share/kasmvnc/www/dist \
-    && mv dist /usr/share/kasmvnc/www/ \
-    && mv -f index.html /usr/share/kasmvnc/www/index.html
-
-WORKDIR $HOME
-RUN rm -rf noVNC
+### Apply KasmVNC web UI fix (client built in the novnc_build stage above)
+RUN rm -rf /usr/share/kasmvnc/www/dist
+COPY --from=novnc_build /noVNC/dist /usr/share/kasmvnc/www/dist
+COPY --from=novnc_build /noVNC/index.html /usr/share/kasmvnc/www/index.html
 
 #### Runtime Stage ####
 FROM scratch
