@@ -1,3 +1,7 @@
+#!/usr/bin/env bash
+# Fails the build if VirtualGL is not installed: GPU Slicer sessions run Slicer under vglrun
+# (docker-slicer slicer-launcher.sh); without it they silently fall back to software rendering.
+set -euxo pipefail
 BUILD_ARCH=$(uname -p)
 
 if [ "$DISTRO" = "ubuntu" ]; then
@@ -10,7 +14,7 @@ if [ "$DISTRO" = "ubuntu" ]; then
     apt-get update && apt-get install -y --no-install-recommends \
         libglvnd0 libgl1 libglx0 libegl1 libgles2
 
-    dpkg -i $INST_SCRIPTS/virtualgl/virtualgl_*arm64.deb
+    apt-get install -y $INST_SCRIPTS/virtualgl/virtualgl_*arm64.deb
   else
     dpkg --add-architecture i386
     apt-get update && apt-get install -y --no-install-recommends \
@@ -28,9 +32,9 @@ if [ "$DISTRO" = "ubuntu" ]; then
 
     add-apt-repository ppa:kisak/kisak-mesa
     apt full-upgrade -y
-    dpkg -i $INST_SCRIPTS/virtualgl/virtualgl_*amd64.deb
+    apt-get install -y $INST_SCRIPTS/virtualgl/virtualgl_*amd64.deb
   fi
 
-  apt install -f -y
+  test -x /usr/bin/vglrun && test -x /opt/VirtualGL/bin/vglrun
   rm -rf $INST_SCRIPTS/virtualgl/
 fi
