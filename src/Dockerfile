@@ -1,5 +1,5 @@
 #### Build Stage ####
-ARG BASE_IMAGE="ubuntu:20.04"
+ARG BASE_IMAGE="ubuntu:22.04"
 #### KasmVNC web client (noVNC fork) with this repository's UI changes ####
 # Built in a Node image of its own, so Node and ~1200 npm packages stay out of the desktop image.
 # On some build hosts `npm i` hangs for good under `docker build` (no CPU, no output), here and in
