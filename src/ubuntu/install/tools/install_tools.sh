@@ -34,9 +34,5 @@ else
   locale-gen en_US.UTF-8
 fi
 
-if [ "$DISTRO" = "ubuntu" ]; then
-  #update mesa to latest
-  add-apt-repository ppa:kisak/kisak-mesa
-  apt-get update
-  apt full-upgrade -y
-fi
+# No third-party Mesa PPA (kisak) any more: Ubuntu's own Mesa serves llvmpipe and VirtualGL alike, and the
+# PPA was one more supplier of code to every session.

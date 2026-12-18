@@ -65,11 +65,23 @@ if [ "${DISTRO}" == "kali" ]; then
     xfce4-taskmanager \
     xfce4-whiskermenu-plugin
 elif [[ "$DISTRO" = @(ubuntu|debian) ]]; then
-  apt-get install -y \
+  # No recommended packages: on Ubuntu 24.04 they bring a display manager (LightDM, Unity greeter and its
+  # indicators, ibus, yelp/WebKit) and a full Xorg with every video driver, none used under Xvnc (~0.5 GB).
+  # What the recommends gave that the desktop does use is listed by name.
+  apt-get install -y --no-install-recommends \
     dbus-x11 \
     supervisor \
     xfce4 \
     xfce4-terminal \
+    xfce4-notifyd \
+    thunar-volman \
+    tango-icon-theme \
+    elementary-xfce-icon-theme \
+    adwaita-icon-theme \
+    greybird-gtk-theme \
+    librsvg2-common \
+    at-spi2-core \
+    fonts-dejavu-core \
     xterm \
     xclip
 elif [[ "$DISTRO" = "parrotos5" ]]; then
