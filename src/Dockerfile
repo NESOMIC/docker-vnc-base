@@ -1,18 +1,18 @@
 #### Build Stage ####
-ARG BASE_IMAGE="ubuntu:22.04"
+ARG BASE_IMAGE="ubuntu:24.04"
 #### KasmVNC web client (noVNC fork) with this repository's UI changes ####
 # Built in a Node image of its own, so Node and ~1200 npm packages stay out of the desktop image.
 # On some build hosts `npm i` hangs for good under `docker build` (no CPU, no output), here and in
 # the old in-Ubuntu step alike, while the same install works under `docker run`. There, build the
 # client with ../build-novnc-client.sh and pass the result as this stage:
 #   docker build --build-context novnc_build=<dir> -t vnc-base .
-FROM node:20-bullseye AS novnc_build
-RUN git clone --depth 1 --branch v1.3.0 https://github.com/kasmtech/noVNC.git /noVNC
+FROM node:20-bookworm AS novnc_build
+# kasmtech/noVNC at the commit KasmVNC v1.5.2 pins as its "kasmweb" submodule (the client its packages ship)
+ARG NOVNC_COMMIT=402c0c59d62424ff110bad8f14682deec7d4c780
+RUN git clone -q https://github.com/kasmtech/noVNC.git /noVNC && git -C /noVNC checkout -q $NOVNC_COMMIT
 WORKDIR /noVNC
-COPY ./common/install/kasm_vnc/www/app/ui.js app/ui.js
-COPY ./common/install/kasm_vnc/www/package.json package.json
-COPY ./common/install/kasm_vnc/www/vnc.html vnc.html
-RUN rm -rf package-lock.json \
+COPY ./common/install/kasm_vnc/www/nesomic_patch.py /tmp/nesomic_patch.py
+RUN python3 /tmp/nesomic_patch.py /noVNC \
     && npm i --fetch-timeout=60000 --fetch-retries=5 --no-audit --no-fund \
     && npm run build
 
@@ -96,18 +96,17 @@ RUN bash $INST_SCRIPTS/audio/install_audio.sh  && rm -rf $INST_SCRIPTS/audio/
 COPY ./ubuntu/install/cursors $INST_SCRIPTS/cursors/
 RUN bash $INST_SCRIPTS/cursors/install_cursors.sh && rm -rf $INST_SCRIPTS/cursors/
 
-### Install Squid
-COPY ./ubuntu/install/squid/install/ $INST_SCRIPTS/squid_install/
-RUN bash $INST_SCRIPTS/squid_install/install_squid.sh && rm -rf $INST_SCRIPTS/squid_install/
-COPY ./ubuntu/install/squid/resources/*.conf /etc/squid/
-COPY ./ubuntu/install/squid/resources/start_squid.sh /etc/squid/start_squid.sh
-COPY ./ubuntu/install/squid/resources/SN.png /usr/local/squid/share/icons/SN.png
-RUN chown proxy:proxy /usr/local/squid/share/icons/SN.png
-COPY ./ubuntu/install/squid/resources/error_message/access_denied.html /usr/local/squid/share/errors/en/ERR_ACCESS_DENIED
-RUN chown proxy:proxy /usr/local/squid/share/errors/en/ERR_ACCESS_DENIED
-RUN rm -rf $INST_SCRIPTS/resources/
-RUN chmod +x /etc/squid/kasm_squid_adapter
-RUN chmod +x /etc/squid/start_squid.sh && chmod 4755 /etc/squid/start_squid.sh
+### No Squid: Kasm's prebuilt Squid (web filter of Kasm Workspaces) needs OpenSSL 1.1, which Ubuntu 24.04 lacks,
+### nothing in NESOMIC sessions starts it, and its start_squid.sh was installed setuid root. Removed in 3.0.
+
+### Session file server: WebDAV + browser page on port 8085, the hubs' "File manager" (see nesodav.py).
+### Started by the images' custom_startup.sh. Replaces EasyDAV (Python 2) of images up to 2.0.
+COPY ./common/install/nesodav/ /opt/nesodav/
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends python3-venv \
+    && python3 -m venv /opt/nesodav/venv \
+    && /opt/nesodav/venv/bin/pip install --no-cache-dir -r /opt/nesodav/requirements.txt \
+    && NESODAV_ROOT=/tmp /opt/nesodav/venv/bin/python -c "import sys; sys.path.insert(0, '/opt/nesodav'); import nesodav; nesodav.make_app()"
 
 ### configure startup
 COPY ./common/scripts/kasm_hook_scripts $STARTUPDIR
@@ -162,9 +161,9 @@ COPY ./ubuntu/install/cleanup $INST_SCRIPTS/cleanup/
 RUN bash $INST_SCRIPTS/cleanup/cleanup.sh && rm -rf $INST_SCRIPTS/cleanup/
 
 ### Apply KasmVNC web UI fix (client built in the novnc_build stage above)
-RUN rm -rf /usr/share/kasmvnc/www/dist
-COPY --from=novnc_build /noVNC/dist /usr/share/kasmvnc/www/dist
-COPY --from=novnc_build /noVNC/index.html /usr/share/kasmvnc/www/index.html
+# Since 1.5 the package's www/ is the client's whole build output (hashed asset names), so replace it whole.
+RUN find /usr/share/kasmvnc/www -mindepth 1 -maxdepth 1 ! -name Downloads -exec rm -rf {} +
+COPY --from=novnc_build /noVNC/dist/ /usr/share/kasmvnc/www/
 
 #### Runtime Stage ####
 FROM scratch

@@ -7,3 +7,9 @@ network:
     require_ssl: false
   udp:
     public_ip: 127.0.0.1
+
+encoding:
+  video_streaming_mode:
+    # KasmVNC 1.5 defaults to "auto": a software H.264 stream of the whole screen (no GPU here). Empty keeps
+    # the JPEG/WebP rectangles of 1.1 (images up to 2.0), lighter on the shared nodes.
+    codec: ""

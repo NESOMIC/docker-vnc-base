@@ -19,7 +19,7 @@ BUILD_ARCH=$(uname -p)
 UBUNTU_CODENAME=""
 COMMIT_ID="56c840fc947d891f054bf251d2a02454d3e6f686"
 BRANCH="release" # just use 'release' for a release branch
-KASMVNC_VER="1.1.0"
+KASMVNC_VER="1.5.2"
 COMMIT_ID_SHORT=$(echo "${COMMIT_ID}" | cut -c1-6)
 
 # Naming scheme is now different between an official release and feature branch
@@ -77,11 +77,9 @@ elif [[ "${DISTRO}" == "alpine" ]] ; then
     fi
 else
     UBUNTU_CODENAME=$(grep -Po -m 1 "(?<=_CODENAME=)\w+" /etc/os-release)
-    if [[ "${BUILD_ARCH}" =~ ^aarch64$ ]] ; then
-        BUILD_URL="https://kasmweb-build-artifacts.s3.amazonaws.com/kasmvnc/${COMMIT_ID}/kasmvncserver_${UBUNTU_CODENAME}_${KASM_VER_NAME_PART}_arm64.deb"
-    else
-        BUILD_URL="https://kasmweb-build-artifacts.s3.amazonaws.com/kasmvnc/${COMMIT_ID}/kasmvncserver_${UBUNTU_CODENAME}_${KASM_VER_NAME_PART}_amd64.deb"
-    fi
+    # Releases are on GitHub (the old S3 artifact bucket stops at 1.1.0); names carry "ubuntu_" since 1.3
+    DEB_ARCH=amd64; [[ "${BUILD_ARCH}" =~ ^aarch64$ ]] && DEB_ARCH=arm64
+    BUILD_URL="https://github.com/kasmtech/KasmVNC/releases/download/v${KASMVNC_VER}/kasmvncserver_ubuntu_${UBUNTU_CODENAME}_${KASMVNC_VER}_${DEB_ARCH}.deb"
 fi
 
 
